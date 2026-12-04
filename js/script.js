@@ -19,14 +19,26 @@ const ajoutForm = document.getElementById("plantForm");
 const selectCat = document.getElementById("categoryFilter");
 const rechercheInput = document.getElementById("searchPlant");
 const filtrCatInput = document.getElementById("categoryFilter");
-const alphaTrInput = document.getElementById("sort");
+const alphaTrInput = document.getElementById("AZtri");
 const trierPrixInput = document.getElementById("sortPrix");
 const trierStockInput = document.getElementById("sortStock");
-const resetBtn = document.getElementById("reset");
-const filterForm = document.getElementById("filtreForm");
+const resetBtn = document.getElementById("reinitialiser");
+const filterForm = document.getElementById("formulaireFilter");
 
 const reference = document.getElementById("totalPlants");
-const totalValue = document.getElementById("totalValue");
+const totalStock = document.getElementById("totalStock");
+const totalValeur = document.getElementById("totalValue");
+const countCri = document.getElementById("critiqueCount");
+
+const sort = document.getElementById("sort");
+
+const cityInput = document.getElementById("cityInput");
+const searchButton = document.getElementById("searchCity");
+
+const meteoDegree = document.getElementById("meteoDegree");
+const meteoWind = document.getElementById("meteoWind");
+const meteoRain = document.getElementById("meteoRain");
+const meteoConseil = document.getElementById("meteoConseil");
 
 let idEnModification = null;
 
@@ -91,7 +103,6 @@ function afficherPlants(data) {
       "rounded-full",
       "text-[14px]",
       "mb-5",
-      "p-2.5",
     );
     critique.textContent = "Stock critique";
     critique.style.display = "none";
@@ -227,6 +238,8 @@ async function fetchData() {
   } catch (erreur) {
     alert("erreur");
   }
+
+  kpisValues();
 }
 fetchData();
 
@@ -279,7 +292,7 @@ ajoutButton.addEventListener("click", (event) => {
   }
   if (idEnModification === null) {
     const newPlant = {
-      id: `plt-0${plantes.length + 1}`,
+      id: "plt-" + Date.now(),
       name: nom,
       scientificName: science,
       category: categorie,
@@ -287,12 +300,13 @@ ajoutButton.addEventListener("click", (event) => {
       watering: water,
       quantity: stock,
       price: prix,
-      image: picture,
+      image: picture || "./assets/placeholder.png",
     };
     plantes.unshift(newPlant);
     afficherPlants(plantes);
     ajoutForm.reset();
     dialog.close();
+    kpisValues();
   } else {
     const selectedPlant = plantes.find(
       (plant) => plant.id === idEnModification,
@@ -312,6 +326,7 @@ ajoutButton.addEventListener("click", (event) => {
     afficherPlants(plantes);
     ajoutForm.reset();
     dialog.close();
+    kpisValues();
 
     ajoutButton.textContent = "Ajouter Plante";
   }
@@ -324,6 +339,7 @@ cardContainer.addEventListener("click", function deleteCarte(event) {
     if (confirm("Etes vous sur de supprimer cette carte")) {
       plantes = plantes.filter((pla) => pla.id !== target.id);
       afficherPlants(plantes);
+      kpisValues();
     }
   }
 });
@@ -355,21 +371,37 @@ cardContainer.addEventListener("click", function editCarte(event) {
 function recherche() {
   const recherche = rechercheInput.value.toLowerCase();
   // console.log(recherche);
+  let resultats = [...plantes];
 
-  let result = plantes.filter((plant) => {
+  resultats = resultats.filter((plant) => {
     return (
       plant.name.toLowerCase().includes(recherche) ||
       plant.scientificName.toLowerCase().includes(recherche)
     );
   });
-  afficherPlants(result);
 
   const selectCat = filtrCatInput.value.toLowerCase();
 
-  const resultat = result.filter((plant) => {
+  resultats = resultats.filter((plant) => {
     return plant.category.toLowerCase().includes(selectCat);
   });
-  afficherPlants(resultat);
+
+  const selectedSort = sort.value;
+  if (selectedSort === "prixCroissant") {
+    resultats.sort((a, b) => a.price - b.price);
+  } else if (selectedSort === "prixDecroissant") {
+    resultats.sort((a, b) => b.price - a.price);
+  } else if (selectedSort === "stockCroissant") {
+    resultats.sort((a, b) => a.quantity - b.quantity);
+  } else if (selectedSort === "stockDecroissant") {
+    resultats.sort((a, b) => b.quantity - a.quantity);
+  } else if (selectedSort === "nomAZ") {
+    resultats.sort((a, b) => a.name.localeCompare(b.name));
+  } else if (selectedSort === "nomZA") {
+    resultats.sort((a, b) => b.name.localeCompare(a.name));
+  }
+
+  afficherPlants(resultats);
 }
 
 rechercheInput.addEventListener("input", () => {
@@ -380,57 +412,77 @@ filtrCatInput.addEventListener("change", () => {
   recherche();
 });
 
-function trier() {
-  const trierPrix = trierPrixInput.value;
-  const prixSelected = plantes.sort((a, b) => {
-    if (trierPrix === "Croissant") {
-      return a.price - b.price;
-    } else if (trierPrix === "Décroissant") {
-      return b.price - a.price;
-    }
-  });
-  afficherPlants(prixSelected);
-
-  const trierStock = trierStockInput.value;
-  const selectedStock = prixSelected.sort((a, b) => {
-    if (trierStock === "Croissant") {
-      return a.quantity - b.quantity;
-    } else if (trierStock === "Décroissant") {
-      return b.quantity - a.quantity;
-    }
-  });
-  afficherPlants(selectedStock);
-
-  const trierAlpha = alphaTrInput.value;
-  const selectedAlphab = prixSelected.sort((a,b) =>{
-    if (trierAlpha === "A - Z") {
-      return a.name.localeCompare(b.name)
-    } else if (trierAlpha === "Z - A") {
-      return b.name.localeCompare(a.name)
-    }
-  });
-  afficherPlants(selectedAlphab)
-}
-
-alphaTrInput.addEventListener("change" , () =>{
-trier();
+sort.addEventListener("change", () => {
+  recherche();
 });
 
-trierPrixInput.addEventListener("change", () => {
-  trier();
+resetBtn.addEventListener("click", (e) => {
+  e.preventDefault();
+  filterForm.reset();
+  afficherPlants(plantes);
 });
-
-
-trierStockInput.addEventListener("change", () => {
-  trier();
-});
-
 
 ///////////////////////////stats kpis////////////////////////////
 
+function kpisValues() {
+  reference.textContent = plantes.length;
 
-// function kpisValues(){
-// const total = plantes.reduce((somme , plant) => somme + plant.price , 0)
-// totalValue.textContent = total + " MAD"
-// }
-// kpisValues();
+  const stockTot = plantes.reduce((total, plant) => {
+    return total + plant.quantity;
+  }, 0);
+  totalStock.textContent = stockTot;
+
+  const valueTotal = plantes.reduce((total, plant) => {
+    return total + plant.quantity * plant.price;
+  }, 0);
+  totalValeur.textContent = valueTotal + " MAD";
+
+  const criCount = plantes.filter((elem) => elem.quantity <= 5).length;
+  countCri.textContent = criCount;
+}
+
+cityInput.addEventListener("change", async () => {
+  const selectedCity = cityInput.value;
+  // console.log(selectedCity);
+  const geourl = `https://geocoding-api.open-meteo.com/v1/search?name=${selectedCity}&count=10&language=en&format=json`;
+  // console.log(geourl);
+
+  const response = await fetch(geourl);
+  const data = await response.json();
+  // console.log(data);
+  const cityData = data.results[0];
+  // console.log(cityData);
+
+  const latitude = cityData.latitude;
+  const longitude = cityData.longitude;
+
+  const meteoApi = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,precipitation,precipitation_probability`;
+  const meteoresponse = await fetch(meteoApi);
+  const meteodata = await meteoresponse.json();
+  console.log(meteodata);
+
+  meteoDegree.textContent = meteodata.current.temperature_2m + " \u00B0C";
+
+  meteoWind.textContent =
+    "Vent : " + meteodata.current.wind_speed_10m + " km/h";
+
+  meteoRain.textContent =
+    "Risque de pluie : " + meteodata.current.precipitation_probability + " mm";
+
+  if (meteodata.current.temperature_2m >= 35) {
+    meteoConseil.textContent =
+      "Forte chaleur : arrosez vos plantes tôt le matin et protégez-les du soleil.";
+  } else if (meteodata.current.temperature_2m <= 5) {
+    meteoConseil.textContent =
+      "Froid intense : protégez les plantes sensibles au gel.";
+  } else {
+    meteoConseil.textContent =
+      "Arrosez vos plantes selon leurs besoins et surveillez l'humidité du sol.";
+  }
+  if (meteodata.current.precipitation_probability >= 5) {
+    meteoConseil.textContent = "Pluie prévue : réduisez l'arrosage.";
+  }
+  if (meteodata.current.wind_speed_10m >= 30) {
+    meteoConseil.textContent = "Vent fort : protégez les plantes fragiles.";
+  }
+});
