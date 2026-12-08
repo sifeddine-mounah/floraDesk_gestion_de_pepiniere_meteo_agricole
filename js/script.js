@@ -40,8 +40,6 @@ const meteoWind = document.getElementById("meteoWind");
 const meteoRain = document.getElementById("meteoRain");
 const meteoConseil = document.getElementById("meteoConseil");
 
-
-
 let idEnModification = null;
 
 revealBtn.addEventListener("click", (e) => {
@@ -321,7 +319,6 @@ ajoutButton.addEventListener("click", (event) => {
     selectedPlant.watering = water;
     selectedPlant.quantity = stock;
     selectedPlant.price = prix;
-    
 
     idEnModification = null;
 
@@ -444,49 +441,70 @@ function kpisValues() {
 }
 
 cityInput.addEventListener("change", async () => {
-  const selectedCity = cityInput.value;
-  // console.log(selectedCity);
+  try {
+    const selectedCity = cityInput.value;
+    // console.log(selectedCity);
 
-  const geourl = `https://geocoding-api.open-meteo.com/v1/search?name=${selectedCity}&count=10&language=en&format=json`;
-  // console.log(geourl);
+    if (selectedCity === "") {
+      throw new Error("selectionner une ville");
+    }
 
-  const response = await fetch(geourl);
-  const data = await response.json();
-  // console.log(data);
-  const cityData = data.results[0];
-  // console.log(cityData);
+    const geourl = `https://geocoding-api.open-meteo.com/v1/search?name=${selectedCity}&count=10&language=en&format=json`;
+    // console.log(geourl);
 
-  const latitude = cityData.latitude;
-  const longitude = cityData.longitude;
+    const response = await fetch(geourl);
 
-  const meteoApi = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,precipitation&hourly=precipitation_probability&timezone=auto`;
-  const meteoresponse = await fetch(meteoApi);
-  const meteodata = await meteoresponse.json();
+    if (!response.ok) {
+      throw new Error("Erreur lors de la recherche de la ville.");
+    }
+    const data = await response.json();
+    // console.log(data);
+    const cityData = data.results[0];
+    // console.log(cityData);
 
-  // const currentTime = meteodata.current.time.slice(0, 13) + ":00";
-  // const index = meteodata.hourly.time.indexOf(currentTime);
-  // const risquePluie = meteodata.hourly.precipitation_probability[index];
+    if (!cityData) {
+      throw new Error("impossible de trouver les coordonnées de cette ville");
+    }
 
-  meteoDegree.textContent = meteodata.current.temperature_2m + " \u00B0C";
+    const latitude = cityData.latitude;
+    const longitude = cityData.longitude;
 
-  meteoWind.textContent =
-    "Vent : " + meteodata.current.wind_speed_10m + " km/h";
+    const meteoApi = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,precipitation&hourly=precipitation_probability&timezone=auto`;
+    const meteoresponse = await fetch(meteoApi);
 
-  meteoRain.textContent =
-    "Risque de pluie : " + risquePluie + "%";
+    if (!meteoresponse.ok) {
+      throw new Error("impossible de recuperer les données meteo");
+    }
+    const meteodata = await meteoresponse.json();
 
-  if (meteodata.current.temperature_2m >= 35) {
-    meteoConseil.textContent =
-      "Forte chaleur : arrosez vos plantes tôt le matin et protégez-les du soleil.";
-  } else if (meteodata.current.temperature_2m <= 5) {
-    meteoConseil.textContent =
-      "Froid intense : protégez les plantes sensibles au gel.";
-  }
-  else if (meteodata.current.wind_speed_10m >= 30) {
-    meteoConseil.textContent = "Vent fort : protégez les plantes fragiles.";
-  } 
-  else {
-    meteoConseil.textContent =
-      "Arrosez vos plantes selon leurs besoins et surveillez l'humidité du sol.";
+    const currentTime = meteodata.current.time.slice(0, 13) + ":00";
+    const index = meteodata.hourly.time.indexOf(currentTime);
+    const risquePluie = meteodata.hourly.precipitation_probability[index];
+
+    meteoDegree.textContent = meteodata.current.temperature_2m + " \u00B0C";
+
+    meteoWind.textContent =
+      "Vent : " + meteodata.current.wind_speed_10m + " km/h";
+
+    meteoRain.textContent = "Risque de pluie : " + risquePluie + "%";
+
+    if (meteodata.current.temperature_2m >= 35) {
+      meteoConseil.textContent =
+        "Forte chaleur : arrosez vos plantes tôt le matin et protégez-les du soleil.";
+    } else if (meteodata.current.temperature_2m <= 5) {
+      meteoConseil.textContent =
+        "Froid intense : protégez les plantes sensibles au gel.";
+    } else if (meteodata.current.wind_speed_10m >= 30) {
+      meteoConseil.textContent = "Vent fort : protégez les plantes fragiles.";
+    } else if (risquePluie >= 60) {
+      meteoConseil.textContent =
+        "Risque de pluie élevé : évitez d'arroser vos plantes.";
+    } else {
+      meteoConseil.textContent =
+        "Arrosez vos plantes selon leurs besoins et surveillez l'humidité du sol.";
+    }
+  } catch (error) {
+    console.error("Erreur météo :", error);
+    meteoConseil.textContent = error.message;
   }
 });
