@@ -1,4 +1,6 @@
 FloraDesk 🌱
+
+
 FloraDesk est une application web de gestion d'inventaire destinée à une
 pépinière spécialisée dans les plantes ornementales, aromatiques et
 fruitières.
